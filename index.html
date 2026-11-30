@@ -260,14 +260,14 @@ td.est{color:var(--muted);font-style:italic}
 
 <script>
 // ---------- Data ----------
-// Basetaos takster til Danmark (hentet 28/10-2026 fra Basetaos fragtberegner).
+// Basetaos takster til Danmark (opdateret 30/11-2026 ud fra Basetaos fragtberegner ved 1 kg).
 // pris = ff hvis vægt <= fw, ellers ff + loft((vægt - fw) / cw) * cf, plus cust. max = største vægt formlen gælder for.
-const DEFAULT_TARIFFS = { date: "2026-10-28", lines: [
-  { n:"Special DE-DHL (toldfri)", fw:100, ff:171, cw:100, cf:7.3, cust:0, max:15000, days:"11-20", vol:8000 },
-  { n:"EURO-DPD (toldfri)", fw:100, ff:174, cw:100, cf:7.2, cust:0, max:15000, days:"12-25", vol:8000 },
-  { n:"DE-DHL sensitiveness (toldfri)", fw:100, ff:170, cw:100, cf:7.5, cust:0, max:15000, days:"10-25", vol:8000 },
-  { n:"Fastest DE-DHL (toldfri)", fw:100, ff:174, cw:100, cf:7.6, cust:0, max:15000, days:"7-14", vol:8000 },
-  { n:"DPD sensitiveness (toldfri)", fw:100, ff:180, cw:100, cf:7.5, cust:0, max:3000, days:"21-35", vol:6000 },
+const DEFAULT_TARIFFS = { date: "2026-11-30", lines: [
+  { n:"Special DE-DHL (toldfri)", fw:100, ff:174.9, cw:100, cf:7.4665, cust:0, max:15000, days:"11-20", vol:8000 },
+  { n:"EURO-DPD (toldfri)", fw:100, ff:177.28, cw:100, cf:7.3357, cust:0, max:15000, days:"12-25", vol:8000 },
+  { n:"DE-DHL sensitiveness (toldfri)", fw:100, ff:176.44, cw:100, cf:7.7842, cust:0, max:15000, days:"10-25", vol:8000 },
+  { n:"Fastest DE-DHL (toldfri)", fw:100, ff:180.89, cw:100, cf:7.901, cust:0, max:15000, days:"7-14", vol:8000 },
+  { n:"DPD sensitiveness (toldfri)", fw:100, ff:182.62, cw:100, cf:7.6091, cust:0, max:3000, days:"21-35", vol:6000 },
   { n:"Special China Post small package (toldfri)", fw:500, ff:183, cw:500, cf:46, cust:0, max:5000, days:"25-45", vol:6000 },
   { n:"HK-DHL (kun umærkede varer)", fw:500, ff:190, cw:500, cf:35, cust:0, max:5000, days:"12-25", vol:5000 },
   { n:"China Post SAL", fw:1000, ff:150, cw:1000, cf:46, cust:20, max:20000, days:"45-90", vol:0 },
