@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>QC-browser</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#eef1f0;--paper:#fff;--ink:#16231f;--muted:#5b6b66;--line:#cfd8d5;--accent:#0f6b5c;--soft:#dcefe9}
+@media (prefers-color-scheme:dark){:root{--bg:#101715;--paper:#17211e;--ink:#e4ece9;--muted:#93a59f;--line:#2b3a35;--accent:#4fc4ad;--soft:#1d3a33}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Instrument Sans",system-ui,sans-serif;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 48px}
+.wrap{max-width:720px;margin:0 auto;display:grid;gap:20px}
+h1{font:700 clamp(28px,5vw,40px)/1.05 "Familjen Grotesk",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+p{margin:0}
+.lead{color:var(--muted)}
+section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px}
+h2{font:700 17px "Familjen Grotesk",system-ui,sans-serif;margin:0}
+ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.bm{justify-self:start;display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--paper);text-decoration:none;
+  font-weight:600;padding:10px 16px;border-radius:8px;cursor:grab}
+.bm.alt{background:var(--soft);color:var(--accent)}
+code{font:12px "JetBrains Mono",ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.hint{font-size:13px;color:var(--muted)}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>QC-browser</h1>
+  <p class="lead">Bladr gennem QC-billederne fra dine Basetao-ordrer og markér det, der er nice. Den åbner oven på Basetao, mens du er logget ind, så billederne kan hentes med dit login.</p>
+
+  <section>
+    <h2>Sæt den op én gang</h2>
+    <ol>
+      <li>Vis bogmærkelinjen i Chrome eller Edge med <code>Ctrl</code> + <code>Shift</code> + <code>B</code>.</li>
+      <li>Træk den grønne knap herunder op i bogmærkelinjen.</li>
+    </ol>
+    <a class="bm" href="LOADER_HREF" title="Træk mig op i bogmærkelinjen">QC-browser</a>
+    <p class="hint">Denne udgave henter altid den nyeste QC-browser. Virker den ikke på Basetao, så brug reserveudgaven nedenfor.</p>
+  </section>
+
+  <section>
+    <h2>Brug den</h2>
+    <ol>
+      <li>Log ind på <a href="https://www.basetao.com/" target="_blank" rel="noopener">basetao.com</a>.</li>
+      <li>Klik på bogmærket <b>QC-browser</b>.</li>
+      <li>Klik på et billede for at se det stort. Brug <code>←</code> <code>→</code> til billeder, <code>↑</code> <code>↓</code> til varer, <code>N</code> for ♥ nice og <code>X</code> for ✕ nope.</li>
+      <li>Tryk <b>Kopiér nice</b> og indsæt listen i chatten med Claude, når du har valgt.</li>
+    </ol>
+    <p class="hint">Dine markeringer gemmes i browseren på basetao.com, så de er der næste gang. QC-browseren læser kun fra din konto og ændrer intet.</p>
+  </section>
+
+  <section>
+    <h2>Reserveudgave</h2>
+    <p>Hele QC-browseren ligger inde i bogmærket, så den virker, selv hvis Basetao blokerer for at hente scripts fra andre sider. Den opdaterer sig ikke selv. Træk den op igen, når der kommer en ny version.</p>
+    <a class="bm alt" href="INLINE_HREF" title="Træk mig op i bogmærkelinjen">QC-browser (reserve)</a>
+  </section>
+
+  <p class="hint"><a href="./">Tilbage til Haulberegneren</a> · <a href="qc-browser.js">Se koden</a></p>
+</div>
+</body>
+</html>

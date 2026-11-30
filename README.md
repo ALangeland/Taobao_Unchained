@@ -62,3 +62,16 @@ Scriptet henter:
 - Basetaos aktuelle fragttakster til Danmark
 
 Vil du have en bestemt pakke, så skriv dens waybill-ID i `BT_WAYBILL` øverst i scriptet. Scriptet læser kun fra din konto og sender intet andre steder hen.
+
+## QC-browser
+
+Bladr gennem QC-billederne fra dine Basetao-ordrer og markér det, der er nice.
+
+1. Åbn **https://alangeland.github.io/Taobao_Unchained/qc.html** og træk knappen **QC-browser** op i bogmærkelinjen.
+2. Log ind på basetao.com og klik på bogmærket.
+3. Klik på et billede for at se det stort. `←` `→` skifter billede, `↑` `↓` skifter vare, `N` markerer ♥ nice og `X` markerer ✕ nope.
+4. **Kopiér nice** kopierer en liste over de udvalgte varer, som du kan indsætte i chatten med Claude.
+
+QC-browseren åbner oven på Basetao, fordi billederne kun kan hentes med dit login. Den læser kun fra din konto. Markeringerne gemmes i browseren på basetao.com.
+
+Ændrer du `qc-browser.js`, så kør `python3 build-qc.py` for at opdatere reserveudgaven af bogmærket i `qc.html`.
