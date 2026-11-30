@@ -60,9 +60,9 @@
   // der ikke er sidens egne ikoner, logoer eller produktbilledet fra Taobao.
   const SKIP = /\/style\/|logo|icon|avatar|loading|placeholder|blank\.|\.svg(\?|$)|\.gif(\?|$)|alicdn\.com|qrcode|payment|flag/i;
   const IMG = /\.(jpe?g|png|webp|bmp)(\?|#|$)/i;
-  async function qcImages(oid) {
+  async function qcAlbum(oid) {
     const key = "hb.qc.img." + oid;
-    try { const c = JSON.parse(sessionStorage.getItem(key)); if (Array.isArray(c)) return c; } catch (e) {}
+    try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Array.isArray(c.imgs)) return c; } catch (e) {}
     const r = await fetch(`${BASE}/purchase/order_img/${encodeURIComponent(oid)}.html`, { credentials: "same-origin" });
     const html = await r.text();
     const doc = new DOMParser().parseFromString(html, "text/html");
@@ -79,9 +79,12 @@
       if (!found.size && img.getAttribute("src")) add(img.getAttribute("src"));
     });
     scope.querySelectorAll("a[href]").forEach(a => { const v = a.getAttribute("href"); if (IMG.test(v)) add(v); });
-    const list = [...found];
-    try { sessionStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
-    return list;
+    let name = "";
+    const nEl = scope.querySelector(".goods-name, .goodsname, .name, .goods_title, .title, h2, h3");
+    if (nEl) name = clean(nEl.textContent).slice(0, 120);
+    const album = { imgs: [...found], name };
+    try { sessionStorage.setItem(key, JSON.stringify(album)); } catch (e) {}
+    return album;
   }
 
   // ---------- Vindue ----------
@@ -109,6 +112,7 @@
   .go{background:var(--accent);color:var(--paper);border:1px solid var(--accent);padding:7px 12px;font-weight:600}
   .ghost{background:none;border:1px solid var(--line);color:var(--ink);padding:7px 12px}
   .status{font-size:13px;color:var(--muted)}
+  .idbox{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:220px;max-width:260px}
   main{flex:1;overflow:auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 40px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;max-width:1500px;margin:0 auto}
   .card{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:grid;grid-template-rows:auto auto 1fr auto;min-width:0}
@@ -158,7 +162,12 @@
     <button class="go" id="copy" type="button">Kopiér nice</button>
     <button class="x" id="close" type="button" title="Luk (Esc)" aria-label="Luk">×</button>
   </div>
-  <div class="top" style="padding-top:6px;padding-bottom:8px"><span class="status" id="status">Henter ordrer …</span></div>
+  <div class="top" style="padding-top:6px;padding-bottom:8px">
+    <span class="status" id="status">Henter ordrer …</span>
+    <div class="sp"></div>
+    <input class="idbox" id="idbox" type="text" inputmode="numeric" placeholder="Slå ordre-ID op (fx 1865323)" aria-label="Ordre-ID">
+    <button class="ghost" id="idgo" type="button">Slå op</button>
+  </div>
   <main><div class="grid" id="grid"></div><div class="msg" id="msg" hidden></div></main>
   <div class="lb" id="lb" hidden>
     <div class="lbtop"><span class="t" id="lbt"></span><button class="ghost h" id="lbh" type="button">♥ Nice</button><button class="ghost nn" id="lbn" type="button">✕ Nope</button><button class="x" id="lbx" type="button" aria-label="Luk billedet">×</button></div>
@@ -186,9 +195,10 @@
     (stateFilter === "all" || it.group === stateFilter) &&
     (markFilter === "all" || (markFilter === "none" ? !markOf(it.oid) : markOf(it.oid) === markFilter)));
 
+  const GROUPS = [...STATES, ["lookup", "Slået op"]];
   function renderChips() {
     const counts = {}; items.forEach(it => counts[it.group] = (counts[it.group] || 0) + 1);
-    const st = [["all", "Alle"], ...STATES.filter(([s]) => counts[s])];
+    const st = [["all", "Alle"], ...GROUPS.filter(([s]) => counts[s])];
     $("states").innerHTML = st.map(([s, l]) =>
       `<button class="chip" type="button" data-s="${s}" aria-pressed="${s === stateFilter}">${esc(l)}<small>${s === "all" ? items.length : counts[s]}</small></button>`).join("");
     const mc = { nice: 0, nope: 0, none: 0 };
@@ -214,9 +224,9 @@
       <button class="hero" type="button" data-open="${esc(it.oid)}" aria-label="Åbn billeder">${hero}${!imgs.length && it.thumb ? "" : ""}${empty && !heroSrc ? empty : ""}</button>
       ${imgs.length > 1 ? `<div class="strip">${imgs.map((u, k) => `<button type="button" data-th="${k}" aria-current="${k === cur}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join("")}</div>` : `<div></div>`}
       <div class="info">
-        <div class="name" title="${esc(it.name)}">${esc(it.name)}</div>
+        <div class="name" title="${esc(it.name)}">${esc(it.name || "Ordre " + it.oid)}</div>
         ${it.attrs ? `<div class="meta">${esc(it.attrs)}</div>` : ""}
-        <div class="meta"><span class="price">¥${esc(it.price.toFixed(2))}${it.qty > 1 ? " × " + it.qty : ""}</span> · ${esc(it.statename || "")} · #${esc(it.oid)}${!imgs.length && it.thumb ? " · produktbillede" : ""}</div>
+        <div class="meta">${it.price ? `<span class="price">¥${esc(it.price.toFixed(2))}${it.qty > 1 ? " × " + it.qty : ""}</span> · ` : ""}${esc(it.statename || "")} · #${esc(it.oid)}${!imgs.length && it.thumb ? " · produktbillede" : ""}</div>
       </div>
       <div class="acts">
         <button class="h" type="button" data-mark="nice" aria-pressed="${m === "nice"}">♥ Nice</button>
@@ -304,7 +314,7 @@
     const nice = items.filter(it => markOf(it.oid) === "nice");
     if (!nice.length) { $("status").textContent = "Du har ikke markeret noget som nice endnu."; return; }
     const text = "Nice fra QC (" + nice.length + "):\n" + nice.map(it =>
-      `- ${it.name}${it.attrs ? " · " + it.attrs : ""} · ¥${it.price.toFixed(2)}${it.qty > 1 ? " × " + it.qty : ""} · ordre ${it.oid} · ${it.statename || ""}`).join("\n");
+      `- ${it.name || "Ordre " + it.oid}${it.attrs ? " · " + it.attrs : ""}${it.price ? " · ¥" + it.price.toFixed(2) + (it.qty > 1 ? " × " + it.qty : "") : ""} · ordre ${it.oid}${it.statename ? " · " + it.statename : ""}`).join("\n");
     try { await navigator.clipboard.writeText(text); $("status").textContent = `Kopieret ${nice.length} varer. Indsæt dem i chatten med Claude.`; }
     catch (e) { $("status").textContent = "Kunne ikke kopiere automatisk. Listen står i konsollen (F12)."; console.log(text); }
   };
@@ -313,11 +323,37 @@
   async function loadOne(it) {
     if (it.loaded || it.loading) return it.loading;
     it.loading = (async () => {
-      try { it.imgs = await qcImages(it.oid); } catch (e) { it.imgs = []; it.err = true; }
+      try {
+        const album = await qcAlbum(it.oid);
+        it.imgs = album.imgs;
+        if (!it.name && album.name) it.name = album.name;
+      } catch (e) { it.imgs = []; it.err = true; }
       it.loaded = true; it.loading = null;
     })();
     return it.loading;
   }
+
+  // Slå vilkårlige ordre-ID'er op (fx delt af andre). Henter netop de albummer, du skriver ind —
+  // ingen automatisk gennemgang af ID'er.
+  async function addLookup(raw) {
+    const ids = String(raw).match(/\d{5,}/g) || [];
+    if (!ids.length) { $("status").textContent = "Skriv et ordre-ID, fx 1865323."; return; }
+    let added = 0;
+    for (const id of ids) {
+      if (items.some(it => it.oid === id)) continue;
+      const it = { oid: id, name: "", attrs: "", price: 0, qty: 1, thumb: "", state: "", statename: "Slået op", group: "lookup", photos: 0, imgs: null, loaded: false };
+      items.unshift(it); added++;
+    }
+    stateFilter = "lookup"; markFilter = "all";
+    render();
+    await Promise.all(ids.map(id => { const it = items.find(x => x.oid === id); return it ? loadOne(it) : null; }));
+    render();
+    const empty = ids.filter(id => { const it = items.find(x => x.oid === id); return it && it.loaded && (!it.imgs || !it.imgs.length); });
+    $("status").textContent = (added ? `Slog ${added} ID${added > 1 ? "'er" : ""} op. ` : "") +
+      (empty.length ? `Ingen QC-billeder på: ${empty.join(", ")} (findes ikke, eller ingen billeder endnu).` : "Klik på et billede for at bladre.");
+  }
+  $("idgo").onclick = () => addLookup($("idbox").value);
+  $("idbox").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addLookup($("idbox").value); } });
   let running = 0;
   async function loadVisible() {
     const todo = visible().filter(it => !it.loaded && !it.loading);

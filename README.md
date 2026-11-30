@@ -74,4 +74,6 @@ Bladr gennem QC-billederne fra dine Basetao-ordrer og markér det, der er nice.
 
 QC-browseren åbner oven på Basetao, fordi billederne kun kan hentes med dit login. Den læser kun fra din konto. Markeringerne gemmes i browseren på basetao.com.
 
+I feltet **Slå op** kan du indtaste et eller flere ordre-ID'er, fx dem andre deler, og se deres QC-billeder sammen med dine egne. Den slår kun de ID'er op, du selv skriver.
+
 Ændrer du `qc-browser.js`, så kør `python3 build-qc.py` for at opdatere reserveudgaven af bogmærket i `qc.html`.
