@@ -286,16 +286,20 @@ const DEFAULT_LOG = [
   { date:"2025-07-27", dkk:1993.25, usd:300, cny:1993.35, ud:6.3668, uc:7.1687 },
   { date:"2025-08-08", dkk:401.76,  usd:60,  cny:398.19,  ud:6.4074, uc:7.1838 },
   { date:"2025-09-03", dkk:1339.04, usd:200, cny:1324.34, ud:6.4046, uc:7.1456 },
-  { date:"2026-07-16", dkk:1024.20, usd:150, cny:937.51,  ud:6.5190, uc:6.7669 }
+  { date:"2026-07-16", dkk:1024.20, usd:150, cny:937.51,  ud:6.5190, uc:6.7669 },
+  { date:"2026-11-30", dkk:1052.46, usd:150, cny:921.52,  ud:6.8209, uc:6.6544 }
 ];
-const DEF = { rate:100.12, pp:4.37, bt:7.32 };
+const DEF = { rate:102.50, pp:4.37, bt:7.32 };
 const EXAMPLE = {
   items:[
-    {name:"Solbriller", price:198, qty:1, w:320},
-    {name:"Sko 9060", price:250, qty:1, w:840},
-    {name:"Hjemmesko", price:200, qty:1, w:760}
+    {name:"Murano glaskuglelampe, gul D30cm", price:478.42, qty:1, w:3000},
+    {name:"Svampe-bordlampe, gul stribe (glas)", price:64.72, qty:1, w:1200},
+    {name:"Birkenstock Boston, mosgrøn str. 44", price:170, qty:1, w:850},
+    {name:"DEUS motocross-trøje XL, farve 3", price:49.30, qty:1, w:230},
+    {name:"DEUS motocross-trøje 2XL, farve 15", price:49.30, qty:1, w:240},
+    {name:"Saint Michael vintage T-shirt XL, farve 38", price:106.13, qty:2, w:800}
   ],
-  domestic:10, intl:338, intlMode:"auto", line:"Special DE-DHL (toldfri)", pack:0, extra:0,
+  domestic:0, intl:631, intlMode:"auto", line:"Special DE-DHL (toldfri)", pack:0, extra:0,
   rate:DEF.rate, pp:DEF.pp, bt:DEF.bt, useLog:true, logN:0, vat:false, vatfee:0, example:true,
   log: DEFAULT_LOG, tariffs: DEFAULT_TARIFFS
 };
