@@ -4,6 +4,16 @@ En beregner til Taobao-køb via Basetao. Skriv varer i yuan, eller hent dem fra 
 
 Åbn den på **https://alangeland.github.io/Taobao_Unchained/**, eller åbn `index.html` direkte i en browser. Der skal ikke installeres noget. Alt, du skriver, gemmes kun i din egen browser.
 
+## Hukommelse
+
+Som i Akut-Flow kan beregneren gemme alt i en fil på din computer, så du kan fortsætte på en anden computer:
+
+1. Tryk **Forbind hukommelse** øverst til højre og vælg en mappe, fx i OneDrive.
+2. Beregneren gemmer kurv, indbetalinger, fragtvalg og indstillinger i `haulberegner-hukommelse.json` i mappen, ca. 1,5 sekund efter hver ændring.
+3. Vælg den samme mappe på dine andre computere. Det nyeste vinder, og siden genindlæses, når der kommer nyt fra en anden computer.
+
+Knappen viser **💾 Gemt kl. …**, når alt er gemt. Hukommelsen kræver Chrome eller Edge på en PC eller Mac. På telefonen gemmes der kun i browseren som før.
+
 ## Fragt
 
 Beregneren estimerer fragten til Danmark ud fra varernes samlede vægt og Basetaos takster for hver fragtlinje. Den billigste linje vælges automatisk, men du kan vælge en anden eller skrive fragten selv.

@@ -30,6 +30,17 @@ a{color:var(--accent)}
 .wrap{max-width:1120px;margin:0 auto;display:grid;gap:24px}
 header h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;letter-spacing:-.01em;text-wrap:balance}
 header p{margin:6px 0 0;color:var(--muted);max-width:64ch}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;justify-content:space-between}
+header .intro{min-width:0;flex:1 1 420px}
+.mem{position:relative;flex:none}
+.mem-btn{font:600 13px var(--f-body);border-radius:999px;padding:7px 14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;white-space:nowrap}
+.mem-btn:hover{border-color:var(--accent);color:var(--accent)}
+.mem-btn.ok{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.mem-btn.warn{border-color:var(--stamp);color:var(--stamp)}
+.mem-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:220px;display:grid;gap:6px;padding:10px;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.mem-pop p{margin:0 0 4px;font-size:12px;color:var(--muted)}
+.mem-pop button{text-align:left;background:var(--field);border:1px solid var(--line);color:var(--ink);padding:7px 10px;font-size:14px}
+.mem-pop button:hover{border-color:var(--accent);color:var(--accent)}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:24px;align-items:start}
 @media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
 .col{display:grid;gap:24px;min-width:0}
@@ -138,8 +149,11 @@ td.est{color:var(--muted);font-style:italic}
 <body>
 <div class="wrap">
   <header>
+    <div class="intro">
     <h1>Haulberegner</h1>
     <p>Skriv dine Taobao-varer i yuan, eller hent dem fra Basetao. Beregneren estimerer fragten ud fra vægten og regner prisen om til kroner med de tab, dine egne indbetalinger viser.</p>
+    </div>
+    <div class="mem" id="memHost"></div>
   </header>
 
   <div class="grid">
@@ -612,6 +626,109 @@ renderItems(); syncFields(); renderLog(); calc();
     $("importMsg").scrollIntoView({ block: "center" });
   } catch(e) { msg("importMsg", "Data fra Basetao kunne ikke læses. Brug \"Kopiér data\" i boksen og indsæt her.", false) }
   try { history.replaceState(null, "", location.pathname + location.search) } catch(e) { location.hash = "" }
+})();
+</script>
+<script>
+/* Hukommelse som i Akut-Flow: gemmer beregnerens data i en JSON-fil i en mappe på computeren
+   (fx OneDrive), så den samme kurv og log kan bruges på flere computere. Kræver Chrome eller Edge på PC. */
+(function(){
+'use strict';
+var host = document.getElementById('memHost');
+if (window.__hbmem || !window.showDirectoryPicker || !host) { if (host) host.hidden = true; return }
+var LS; try { LS = window.localStorage; LS.length } catch(e) { host.hidden = true; return }
+window.__hbmem = 1;
+var FILE = 'haulberegner-hukommelse.json';
+var PRE = ['haulberegner-'];
+function isSync(k){ return typeof k === 'string' && PRE.some(function(p){ return k.indexOf(p) === 0 }) }
+var rawSet = Storage.prototype.setItem, dir = null, busy = false, timer = null, lastOk = 0, state = 'off', fails = 0;
+function meta(){ try { return JSON.parse(LS.getItem('hbmem.meta') || '{}') } catch(e) { return {} } }
+function setMeta(m){ rawSet.call(LS, 'hbmem.meta', JSON.stringify(m)) }
+Storage.prototype.setItem = function(k, v){
+  rawSet.apply(this, arguments);
+  if (this === LS && isSync(k)) { var m = meta(); m[k] = Date.now(); setMeta(m); if (dir) dirty() }
+};
+function idb(mode, fn){ return new Promise(function(res, rej){ try { var r = indexedDB.open('haulberegner-mem', 1);
+  r.onupgradeneeded = function(){ r.result.createObjectStore('h') };
+  r.onsuccess = function(){ try { var tx = r.result.transaction('h', mode), q = fn(tx.objectStore('h')); tx.oncomplete = function(){ res(q && q.result) }; tx.onerror = function(){ rej(tx.error) }; tx.onabort = function(){ rej(tx.error) } } catch(e) { rej(e) } };
+  r.onerror = function(){ rej(r.error) } } catch(e) { rej(e) } }) }
+async function perm(h, ask){
+  try { var o = { mode: 'readwrite' }; if (await h.queryPermission(o) === 'granted') return true;
+    if (ask && await h.requestPermission(o) === 'granted') return true } catch(e) {}
+  return false }
+async function readRemote(){
+  try { var fh = await dir.getFileHandle(FILE); var t = await (await fh.getFile()).text(); if (!t.trim()) return null;
+    var j = JSON.parse(t); return j && j.keys ? j : null }
+  catch(e) { if (e && e.name === 'NotFoundError') return null; return undefined } }
+async function writeRemote(o){
+  var fh = await dir.getFileHandle(FILE, { create: true }); var w = await fh.createWritable(); await w.write(JSON.stringify(o)); await w.close() }
+function reloadSoon(){
+  var last = 0; try { last = +sessionStorage.getItem('hbmem.rl') || 0 } catch(e) {}
+  if (Date.now() - last < 8000) return;
+  var go = function(){ try { sessionStorage.setItem('hbmem.rl', Date.now()) } catch(e) {} location.reload() };
+  var a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { a.addEventListener('blur', function(){ setTimeout(go, 300) }, { once: true }); return }
+  go() }
+function soft(){ fails++; if (fails < 4) { setTimeout(function(){ syncNow(false) }, 2500 * fails); return } ui('err') }
+async function syncNow(ask){
+  if (!dir || busy) return; busy = true;
+  try {
+    if (!await perm(dir, ask)) { ui('perm'); return }
+    var remote = await readRemote();
+    if (remote === undefined) { soft(); return }
+    var m = meta(), rk = (remote && remote.keys) || {}, out = {}, apply = [], now = Date.now(), need = !remote, i;
+    Object.keys(rk).forEach(function(k){ if (rk[k] && typeof rk[k].v === 'string') out[k] = { v: rk[k].v, t: rk[k].t || 0 } });
+    Object.keys(out).forEach(function(k){
+      if (!isSync(k)) return;
+      var lt = m[k], lv = LS.getItem(k);
+      if (lt == null || out[k].t > lt) {
+        if (lv !== out[k].v) { apply.push(k); if (lv != null) rawSet.call(LS, 'hbmem.bak.' + k, lv) }
+        m[k] = out[k].t;
+      } else if (lt > out[k].t && lv != null && lv !== out[k].v) { out[k] = { v: lv, t: lt }; need = true }
+    });
+    var keys = []; for (i = 0; i < LS.length; i++) keys.push(LS.key(i));
+    keys.forEach(function(k){ if (!isSync(k) || out[k]) return; out[k] = { v: LS.getItem(k), t: m[k] || (m[k] = now) }; need = true });
+    apply.forEach(function(k){ rawSet.call(LS, k, out[k].v) });
+    setMeta(m);
+    if (need) await writeRemote({ v: 1, app: 'haulberegner', updated: now, keys: out });
+    rawSet.call(LS, 'hbmem.saved', String(need ? now : ((remote && remote.updated) || now)));
+    lastOk = Date.now(); fails = 0; ui('ok');
+    if (apply.length) reloadSoon();
+  } catch(e) { soft() } finally { busy = false } }
+function dirty(){ clearTimeout(timer); timer = setTimeout(function(){ syncNow(false) }, 1500) }
+async function connect(){
+  try { var h = await window.showDirectoryPicker({ id: 'haulberegner', mode: 'readwrite' }); dir = h;
+    try { await idb('readwrite', function(s){ return s.put(h, 'dir') }) } catch(e) {}
+    await syncNow(true) } catch(e) { if (!e || e.name !== 'AbortError') ui('err') } }
+async function disconnect(){ dir = null; try { await idb('readwrite', function(s){ return s.delete('dir') }) } catch(e) {} ui('off') }
+
+var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'mem-btn';
+host.appendChild(btn);
+var pop = null;
+function hhmm(t){ var d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }
+function ui(s){ state = s;
+  btn.className = 'mem-btn' + (s === 'ok' ? ' ok' : (s === 'off' || s === 'chk') ? '' : ' warn');
+  var sv = +(LS.getItem('hbmem.saved') || 0) || lastOk;
+  btn.textContent = s === 'ok' ? '💾 Gemt kl. ' + hhmm(sv) : s === 'chk' ? 'Hukommelse · tjekker …' : s === 'perm' ? 'Hukommelse · tryk for at genoptage' : s === 'err' ? 'Hukommelse · fejl, prøver igen' : 'Forbind hukommelse';
+  btn.title = s === 'ok' ? 'Alt er gemt i ' + FILE + ' i mappen «' + (dir ? dir.name : '') + '», senest kl. ' + hhmm(sv) + '. Klik for at synkronisere eller skifte mappe.'
+    : s === 'off' ? 'Gem kurv, indbetalinger og indstillinger i en mappe på din computer (fx OneDrive), så du kan fortsætte på en anden computer.'
+    : 'Gemmer alt i filen ' + FILE + ' i mappen «' + (dir ? dir.name : '') + '».' }
+function closePop(){ if (pop) { pop.remove(); pop = null } }
+function openPop(){
+  closePop(); pop = document.createElement('div'); pop.className = 'mem-pop';
+  var t = document.createElement('p'); t.textContent = 'Mappe: ' + (dir ? dir.name : '–') + ' · fil: ' + FILE; pop.appendChild(t);
+  [['Synkronisér nu', function(){ syncNow(true) }], ['Skift mappe', connect], ['Afbryd forbindelse', disconnect]].forEach(function(a){
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = a[0]; b.onclick = function(){ closePop(); a[1]() }; pop.appendChild(b) });
+  host.appendChild(pop);
+  setTimeout(function(){ document.addEventListener('click', function f(e){ if (pop && !pop.contains(e.target) && e.target !== btn) { closePop(); document.removeEventListener('click', f) } }) }, 0) }
+btn.addEventListener('click', function(){
+  if (state === 'off') connect(); else if (state === 'perm') syncNow(true); else if (state === 'err' && !dir) connect(); else if (pop) closePop(); else openPop() });
+ui('chk');
+document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') syncNow(false) });
+setInterval(function(){ if (document.visibilityState === 'visible') syncNow(false) }, 45000);
+(async function(){
+  try { var h = await idb('readonly', function(s){ return s.get('dir') });
+    if (h) { dir = h; if (await perm(h, false)) syncNow(false); else ui('perm') } else ui('off') } catch(e) { ui('off') }
+})();
 })();
 </script>
 </body>
