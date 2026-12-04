@@ -1,0 +1,5 @@
+.env
+data/
+node_modules/
+# Dine egne tal: kopieres ind fra zip-filen, ikke delt på GitHub
+seed/state.json

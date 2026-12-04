@@ -1,0 +1,36 @@
+name: haulberegner
+
+services:
+  haulberegner:
+    build: .
+    container_name: haulberegner
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+    init: true
+    shm_size: "512mb"
+
+  # Holder hjemmeserveren opdateret: henter fra GitHub hvert 5. minut og genbygger ved ændringer.
+  updater:
+    image: docker:27-cli
+    container_name: haulberegner-updater
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      REPO_DIR: ${REPO_DIR:?Skriv REPO_DIR i .env, fx /home/dig/taobao_unchained}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Samme sti inde og ude, så docker compose finder data/ og .env de rigtige steder
+      - ${REPO_DIR}:${REPO_DIR}
+    working_dir: ${REPO_DIR}/hjemmeserver
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        apk add --no-cache git >/dev/null
+        while true; do
+          sh "$$REPO_DIR/hjemmeserver/update.sh" || echo "Opdatering fejlede, prøver igen om 5 min"
+          sleep 300
+        done

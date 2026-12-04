@@ -1,0 +1,9 @@
+{
+  "name": "haulberegner-hjemmeserver",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Henter Basetao-data automatisk og viser Haulberegneren på hjemmenetværket",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "playwright": "1.65.2" }
+}

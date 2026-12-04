@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Basetao · status</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#fff;--paper:#fff;--ink:#111;--muted:#555;--line:#111;--hair:#c9c9c9;--field:#f3f3f1;--accent:#ff5a1f;--stamp:#c2410c;--ok:#1e7a3c;
+--f-display:"Archivo","Helvetica Neue",Arial,sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--paper:#1c1c1c;--ink:#f2f2f0;--muted:#a8a8a4;--line:#f2f2f0;--hair:#454545;--field:#242424;--accent:#ff6a33;--stamp:#ff8a5c;--ok:#5bcb86}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--f-mono)}
+main{max-width:560px;margin:0 auto;padding:24px 18px 60px}
+h1{font:800 44px/0.9 var(--f-display);font-stretch:70%;text-transform:uppercase;margin:0 0 4px}
+a{color:inherit}
+.box{border:2px solid var(--line);background:var(--paper);padding:16px;margin-top:18px}
+.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.phase{font:800 26px/1 var(--f-display);font-stretch:80%;text-transform:uppercase;margin:6px 0 8px}
+.phase.ok{color:var(--ok)} .phase.warn{color:var(--stamp)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0 0;font-size:14px}
+dt{color:var(--muted)} dd{margin:0}
+button{font:700 15px var(--f-display);text-transform:uppercase;letter-spacing:.04em;padding:12px 18px;border:2px solid var(--line);background:var(--accent);color:#111;cursor:pointer}
+button.ghost{background:var(--paper);color:var(--ink)}
+button:disabled{opacity:.5;cursor:wait}
+input{font:600 24px var(--f-mono);letter-spacing:.2em;width:100%;padding:10px 12px;border:2px solid var(--line);background:var(--field);color:var(--ink);margin:10px 0}
+.cap{display:flex;gap:10px;align-items:center;margin-top:10px}
+.cap img{height:56px;image-rendering:pixelated;border:1px solid var(--hair);background:#fff}
+.msg{margin-top:10px;font-size:14px}
+.msg.bad{color:var(--stamp)} .msg.good{color:var(--ok)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+</style></head>
+<body><main>
+<a href="./" class="lbl">← Haulberegner</a>
+<h1>Basetao</h1>
+<div class="lbl">Automatisk hentning på din hjemme-PC</div>
+
+<section class="box" aria-live="polite">
+  <div class="lbl">Status</div>
+  <div class="phase" id="phase">…</div>
+  <div id="msg"></div>
+  <dl>
+    <dt>Sidst hentet</dt><dd id="lastOk">–</dd>
+    <dt>Næste</dt><dd id="nextAt">–</dd>
+    <dt>Interval</dt><dd id="every">–</dd>
+    <dt>Sidst ændret</dt><dd id="lastChange">–</dd>
+  </dl>
+  <div class="row"><button id="fetch">Hent nu</button><button class="ghost" id="showLogin">Log ind igen</button></div>
+</section>
+
+<section class="box" id="loginBox" hidden>
+  <div class="lbl">Log ind på Basetao</div>
+  <p style="margin:6px 0 0;font-size:14px">Brugernavn og adgangskode tages fra .env på PC'en. Du taster kun tegnene på billedet.</p>
+  <div class="cap"><img id="capImg" alt="Captcha fra Basetao"><button class="ghost" id="newCap" type="button">Nyt billede</button></div>
+  <form id="loginForm"><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8" aria-label="Tegnene på billedet" placeholder="tegn"><button>Log ind</button></form>
+  <form id="tfaForm" hidden><div class="lbl" style="margin-top:12px">2FA-kode</div><input id="tfa" inputmode="numeric" autocomplete="one-time-code" maxlength="10"><button>Bekræft</button></form>
+  <div class="msg" id="loginMsg"></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = t => t ? new Date(t).toLocaleString("da-DK", { weekday:"short", hour:"2-digit", minute:"2-digit", day:"numeric", month:"short" }) : "–";
+const NAMES = { starter:"Starter", henter:"Henter …", ok:"Kører", "logget-ud":"Logget ud", "2fa":"Mangler 2FA", fejl:"Fejl" };
+async function refresh(){
+  try {
+    const s = await (await fetch("api/status", { cache:"no-store" })).json();
+    $("phase").textContent = NAMES[s.phase] || s.phase;
+    $("phase").className = "phase " + (s.phase === "ok" ? "ok" : /logget|2fa|fejl/.test(s.phase) ? "warn" : "");
+    $("msg").textContent = s.msg || "";
+    $("lastOk").textContent = fmt(s.lastOk);
+    $("nextAt").textContent = fmt(s.nextAt);
+    $("every").textContent = "hvert " + s.every + ". minut";
+    $("lastChange").textContent = s.lastChange ? s.lastChange.replace(/^(\S+) · /, (m, d) => fmt(d) + " · ") : "–";
+    if ((s.phase === "logget-ud" || s.phase === "2fa") && $("loginBox").hidden) openLogin(s.phase === "2fa");
+  } catch(e) { $("phase").textContent = "Server svarer ikke"; $("phase").className = "phase warn" }
+}
+async function newCaptcha(){
+  $("capImg").removeAttribute("src"); $("loginMsg").textContent = "Henter billede …"; $("loginMsg").className = "msg";
+  try { const r = await (await fetch("api/captcha", { cache:"no-store" })).json(); $("capImg").src = r.img; $("loginMsg").textContent = ""; $("code").value = ""; $("code").focus() }
+  catch(e) { $("loginMsg").textContent = "Kunne ikke hente captcha fra Basetao."; $("loginMsg").className = "msg bad" }
+}
+function openLogin(tfa){
+  $("loginBox").hidden = false;
+  $("tfaForm").hidden = !tfa; $("loginForm").hidden = !!tfa;
+  if (!tfa) newCaptcha(); else $("tfa").focus();
+}
+async function post(url, body){ const r = await fetch(url, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body||{}) }); return r.json() }
+$("showLogin").onclick = () => openLogin(false);
+$("newCap").onclick = newCaptcha;
+$("fetch").onclick = async e => { e.target.disabled = true; $("phase").textContent = "Henter …"; try { await post("api/fetch") } finally { e.target.disabled = false; refresh() } };
+$("loginForm").onsubmit = async e => {
+  e.preventDefault(); const b = e.submitter || e.target.querySelector("button"); b.disabled = true;
+  $("loginMsg").textContent = "Logger ind og henter …"; $("loginMsg").className = "msg";
+  try {
+    const r = await post("api/login", { code: $("code").value });
+    if (r.ok) { $("loginMsg").textContent = "Logget ind. Data er hentet."; $("loginMsg").className = "msg good"; setTimeout(() => $("loginBox").hidden = true, 2500) }
+    else if (r.need2fa) { $("loginForm").hidden = true; $("tfaForm").hidden = false; $("tfa").focus(); $("loginMsg").textContent = r.msg }
+    else { $("loginMsg").textContent = r.msg + " Prøv med et nyt billede."; $("loginMsg").className = "msg bad"; newCaptcha() }
+  } finally { b.disabled = false; refresh() }
+};
+$("tfaForm").onsubmit = async e => {
+  e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
+  try {
+    const r = await post("api/2fa", { code: $("tfa").value });
+    $("loginMsg").textContent = r.ok ? "Logget ind. Data er hentet." : r.msg; $("loginMsg").className = "msg " + (r.ok ? "good" : "bad");
+    if (r.ok) setTimeout(() => $("loginBox").hidden = true, 2500);
+  } finally { b.disabled = false; refresh() }
+};
+refresh(); setInterval(refresh, 10000);
+</script>
+</body></html>
