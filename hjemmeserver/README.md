@@ -7,11 +7,11 @@ Den opdaterer også sig selv, når der kommer ændringer i dette GitHub-repo.
 ## Installation (én gang)
 
 ```bash
-cd ~
-git clone https://github.com/ALangeland/taobao_unchained.git
-cd taobao_unchained/hjemmeserver
+
+git clone https://github.com/ALangeland/Taobao_Unchained.git ~/claude/haulberegner
+cd ~/claude/haulberegner/hjemmeserver
 cp .env.example .env
-nano .env        # brugernavn, kode, REPO_DIR (fx /home/dig/taobao_unchained), evt. ntfy
+nano .env        # brugernavn, kode, REPO_DIR (fx /home/dig/claude/haulberegner), evt. ntfy
 ```
 
 **Dine egne tal:** læg `seed/state.json` fra zip-filen *haulberegner-hjemmeserver.zip* ind i `seed/`.

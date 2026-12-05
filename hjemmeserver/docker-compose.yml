@@ -20,7 +20,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      REPO_DIR: ${REPO_DIR:?Skriv REPO_DIR i .env, fx /home/dig/taobao_unchained}
+      REPO_DIR: ${REPO_DIR:?Skriv REPO_DIR i .env, fx /home/dig/claude/haulberegner}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       # Samme sti inde og ude, så docker compose finder data/ og .env de rigtige steder
